@@ -15,6 +15,7 @@ public class OrganizerProfileReplaceRequest {
     @Email(message = "Enter a valid email address")
     private String email;
 
+    @NotBlank(message = "Mission is required")
     private String mission;
 
     @NotEmpty(message = "At least one cause is required")
