@@ -3,13 +3,29 @@ package edu.sst.volunteershifthub.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-import edu.sst.volunteershifthub.dto.VolunteerShift.*;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftCreateRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftPatchRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftReplaceRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftResponse;
 import edu.sst.volunteershifthub.service.VolunteerShiftService;
-
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
+@Validated
 @RestController
 @RequestMapping("/api/listings")
 public class VolunteerShiftController {
@@ -36,14 +52,15 @@ public class VolunteerShiftController {
 
     // Get volunteer shift by ID
     @GetMapping("/{id}")
-    public VolunteerShiftResponse findById(@PathVariable Long id) {
+    public VolunteerShiftResponse findById(
+            @PathVariable @Positive(message = "Shift ID must be positive") Long id) {
         return volunteerShiftService.findById(id);
     }
 
     // Replace volunteer shift
     @PutMapping("/{id}")
     public VolunteerShiftResponse replace(
-            @PathVariable Long id,
+            @PathVariable @Positive(message = "Shift ID must be positive") Long id,
             @Valid @RequestBody VolunteerShiftReplaceRequest request) {
         return volunteerShiftService.replace(id, request);
     }
@@ -51,20 +68,24 @@ public class VolunteerShiftController {
     // Partially update volunteer shift
     @PatchMapping("/{id}")
     public VolunteerShiftResponse patch(
-            @PathVariable Long id,
+            @PathVariable @Positive(message = "Shift ID must be positive") Long id,
             @Valid @RequestBody VolunteerShiftPatchRequest request) {
         return volunteerShiftService.patch(id, request);
     }
 
     // Search volunteer shifts by cause tag
     @GetMapping("/search")
-    public List<VolunteerShiftResponse> searchByTag(@RequestParam String tag) {
-        return volunteerShiftService.searchByTag(tag);
+    public List<VolunteerShiftResponse> searchByTag(
+            @RequestParam
+            @NotBlank(message = "Search tag is required")
+            @Size(max = 40, message = "Search tag cannot exceed 40 characters") String tag) {
+        return volunteerShiftService.searchByTag(tag.trim());
     }
 
     // Get all shifts belonging to an organizer
     @GetMapping("/by-owner/{ownerId}")
-    public List<VolunteerShiftResponse> findByOwnerId(@PathVariable Long ownerId) {
+    public List<VolunteerShiftResponse> findByOwnerId(
+            @PathVariable @Positive(message = "Organizer ID must be positive") Long ownerId) {
         return volunteerShiftService.findByOwnerId(ownerId);
     }
 }
