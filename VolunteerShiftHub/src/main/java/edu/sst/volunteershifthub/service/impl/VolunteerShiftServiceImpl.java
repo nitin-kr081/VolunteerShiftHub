@@ -4,15 +4,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftCreateRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftPatchRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftReplaceRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftResponse;
 import edu.sst.volunteershifthub.dto.VolunteerShiftPageResponse;
+import edu.sst.volunteershifthub.exception.InvalidRequestException;
+import edu.sst.volunteershifthub.exception.OrganizerProfileNotFoundException;
+import edu.sst.volunteershifthub.exception.VolunteerShiftNotFoundException;
 import edu.sst.volunteershifthub.model.OrganizerProfile;
 import edu.sst.volunteershifthub.model.VolunteerShift;
 import edu.sst.volunteershifthub.repository.OrganizerProfileRepository;
@@ -36,8 +37,9 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     public VolunteerShiftResponse create(VolunteerShiftCreateRequest request) {
 
         if (!organizerProfileRepository.existsById(request.getOwnerId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Organizer profile not found");
+            throw new OrganizerProfileNotFoundException(
+                    "Organizer profile not found"
+            );
         }
 
         OrganizerProfile owner = organizerProfileRepository.findById(request.getOwnerId()).get();
@@ -81,8 +83,9 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     public VolunteerShiftResponse findById(Long id) {
 
         if (!volunteerShiftRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Volunteer shift not found");
+            throw new VolunteerShiftNotFoundException(
+                    "Volunteer shift not found"
+            );
         }
 
         VolunteerShift shift = volunteerShiftRepository.findById(id).get();
@@ -101,13 +104,15 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     public VolunteerShiftResponse replace(Long id, VolunteerShiftReplaceRequest request) {
 
         if (!volunteerShiftRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Volunteer shift not found");
+            throw new VolunteerShiftNotFoundException(
+                    "Volunteer shift not found"
+            );
         }
 
         if (!organizerProfileRepository.existsById(request.getOwnerId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Organizer profile not found");
+            throw new OrganizerProfileNotFoundException(
+                    "Organizer profile not found"
+            );
         }
 
         VolunteerShift shift = volunteerShiftRepository.findById(id).get();
@@ -134,40 +139,51 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     public VolunteerShiftResponse patch(Long id, VolunteerShiftPatchRequest request) {
 
         if (!volunteerShiftRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Volunteer shift not found");
+            throw new VolunteerShiftNotFoundException(
+                    "Volunteer shift not found"
+            );
         }
 
         VolunteerShift shift = volunteerShiftRepository.findById(id).get();
 
-        if (request.getTitle() != null) {
-            if (request.getTitle().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Title cannot be blank");
+        if (request.isTitleProvided()) {
+            if (request.getTitle() == null || request.getTitle().isBlank()) {
+                throw new InvalidRequestException(
+                        "Title cannot be null or blank"
+                );
             }
             shift.setTitle(request.getTitle());
         }
 
-        if (request.getDescription() != null) {
-            if (request.getDescription().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Description cannot be blank");
+        if (request.isDescriptionProvided()) {
+            if (request.getDescription() == null || request.getDescription().isBlank()) {
+                throw new InvalidRequestException(
+                        "Description cannot be null or blank"
+                );
             }
             shift.setDescription(request.getDescription());
         }
 
-        if (request.getCauseTags() != null) {
-            if (request.getCauseTags().isEmpty()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Cause tags cannot be empty");
+        if (request.isCauseTagsProvided()) {
+            if (request.getCauseTags() == null) {
+                throw new InvalidRequestException(
+                        "Cause tags cannot be null"
+                );
             }
             shift.setCauseTags(request.getCauseTags());
         }
 
-        if (request.getOwnerId() != null) {
+        if (request.isOwnerIdProvided()) {
+            if (request.getOwnerId() == null || request.getOwnerId() <= 0) {
+                throw new InvalidRequestException(
+                        "Owner ID must be a positive number"
+                );
+            }
+
             if (!organizerProfileRepository.existsById(request.getOwnerId())) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Organizer profile not found");
+                throw new OrganizerProfileNotFoundException(
+                        "Organizer profile not found"
+                );
             }
 
             OrganizerProfile owner = organizerProfileRepository.findById(request.getOwnerId()).get();
@@ -206,8 +222,11 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     @Override
     public VolunteerShiftPageResponse findByOwnerId(Long ownerId, int page, int size) {
         if (!organizerProfileRepository.existsById(ownerId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Organizer profile not found");
+            throw new OrganizerProfileNotFoundException(
+                    "Organizer profile not found"
+            );
         }
+
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
         Page<VolunteerShift> shifts = volunteerShiftRepository.findByOwner_Id(ownerId, pageable);
         Page<VolunteerShiftResponse> responsePage = shifts.map(shift -> {

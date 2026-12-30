@@ -4,15 +4,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileCreateRequest;
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfilePatchRequest;
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileReplaceRequest;
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileResponse;
 import edu.sst.volunteershifthub.dto.OrganizerProfilePageResponse;
+import edu.sst.volunteershifthub.exception.DuplicateOrganizerProfileEmailException;
+import edu.sst.volunteershifthub.exception.InvalidRequestException;
+import edu.sst.volunteershifthub.exception.OrganizerProfileNotFoundException;
 import edu.sst.volunteershifthub.model.OrganizerProfile;
 import edu.sst.volunteershifthub.repository.OrganizerProfileRepository;
 import edu.sst.volunteershifthub.service.OrganizerProfileService;
@@ -29,8 +30,7 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
     @Override
     public OrganizerProfileResponse create(OrganizerProfileCreateRequest request) {
         if (organizerProfileRepository.findByEmailIgnoreCase(request.getEmail()).isPresent()) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new DuplicateOrganizerProfileEmailException(
                     "An organizer with this email already exists"
             );
         }
@@ -64,15 +64,14 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
             response.setCauses(profile.getCauses());
             return response;
         });
-        
+
         return OrganizerProfilePageResponse.of(responsePage);
     }
 
     @Override
     public OrganizerProfileResponse findById(Long id) {
         if (!organizerProfileRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
+            throw new OrganizerProfileNotFoundException(
                     "Organizer profile not found"
             );
         }
@@ -89,16 +88,14 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
     @Override
     public OrganizerProfileResponse replace(Long id, OrganizerProfileReplaceRequest request) {
         if (!organizerProfileRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
+            throw new OrganizerProfileNotFoundException(
                     "Organizer profile not found"
             );
         }
 
         OrganizerProfile existingProfile = organizerProfileRepository.findByEmailIgnoreCase(request.getEmail()).orElse(null);
         if (existingProfile != null && !existingProfile.getId().equals(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new DuplicateOrganizerProfileEmailException(
                     "An organizer with this email already exists"
             );
         }
@@ -124,27 +121,26 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
     @Override
     public OrganizerProfileResponse patch(Long id, OrganizerProfilePatchRequest request) {
         if (!organizerProfileRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
+            throw new OrganizerProfileNotFoundException(
                     "Organizer profile not found"
             );
         }
+
         OrganizerProfile profile = organizerProfileRepository.findById(id).get();
-        if (request.getOrganizationName() != null) {
-            if (request.getOrganizationName().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Organization name cannot be blank"
+
+        if (request.isOrganizationNameProvided()) {
+            if (request.getOrganizationName() == null || request.getOrganizationName().isBlank()) {
+                throw new InvalidRequestException(
+                        "Organization name cannot be null or blank"
                 );
             }
             profile.setOrganizationName(request.getOrganizationName());
         }
 
-        if (request.getEmail() != null) {
-            if (request.getEmail().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Email cannot be blank"
+        if (request.isEmailProvided()) {
+            if (request.getEmail() == null || request.getEmail().isBlank()) {
+                throw new InvalidRequestException(
+                        "Email cannot be null or blank"
                 );
             }
 
@@ -153,8 +149,7 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
                     .orElse(null);
 
             if (existingProfile != null && !existingProfile.getId().equals(id)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
+                throw new DuplicateOrganizerProfileEmailException(
                         "An organizer with this email already exists"
                 );
             }
@@ -162,21 +157,19 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
             profile.setEmail(request.getEmail());
         }
 
-        if (request.getMission() != null) {
-            if (request.getMission().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Mission cannot be blank"
+        if (request.isMissionProvided()) {
+            if (request.getMission() == null || request.getMission().isBlank()) {
+                throw new InvalidRequestException(
+                        "Mission cannot be null or blank"
                 );
             }
             profile.setMission(request.getMission());
         }
 
-        if (request.getCauses() != null) {
-            if (request.getCauses().isEmpty()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "At least one cause is required"
+        if (request.isCausesProvided()) {
+            if (request.getCauses() == null) {
+                throw new InvalidRequestException(
+                        "Causes cannot be null"
                 );
             }
             profile.setCauses(request.getCauses());
