@@ -1,7 +1,5 @@
 package edu.sst.volunteershifthub.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +17,11 @@ import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileCreateRequ
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfilePatchRequest;
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileReplaceRequest;
 import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileResponse;
+import edu.sst.volunteershifthub.dto.OrganizerProfilePageResponse;
 import edu.sst.volunteershifthub.service.OrganizerProfileService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -46,8 +47,11 @@ public class OrganizerProfileController {
 
     // Get all organizer profiles
     @GetMapping
-    public List<OrganizerProfileResponse> findAll() {
-        return organizerProfileService.findAll();
+    public OrganizerProfilePageResponse findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+
+        return organizerProfileService.findAll(page, size);
     }
 
     // Get organizer profile by ID
@@ -75,10 +79,13 @@ public class OrganizerProfileController {
 
     // Search organizer profiles by cause tag
     @GetMapping("/search")
-    public List<OrganizerProfileResponse> searchByTag(
+    public OrganizerProfilePageResponse searchByTag(
             @RequestParam
             @NotBlank(message = "Search tag is required")
-            @Size(max = 40, message = "Search tag cannot exceed 40 characters") String tag) {
-        return organizerProfileService.searchByTag(tag.trim());
+            @Size(max = 40, message = "Search tag cannot exceed 40 characters") String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+
+        return organizerProfileService.searchByTag(tag.trim(), page, size);
     }
 }

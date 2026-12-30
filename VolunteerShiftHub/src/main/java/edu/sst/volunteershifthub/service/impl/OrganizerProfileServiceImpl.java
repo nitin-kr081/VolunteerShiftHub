@@ -1,12 +1,18 @@
 package edu.sst.volunteershifthub.service.impl;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import edu.sst.volunteershifthub.dto.OrganizerProfile.*;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileCreateRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfilePatchRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileReplaceRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileResponse;
+import edu.sst.volunteershifthub.dto.OrganizerProfilePageResponse;
 import edu.sst.volunteershifthub.model.OrganizerProfile;
 import edu.sst.volunteershifthub.repository.OrganizerProfileRepository;
 import edu.sst.volunteershifthub.service.OrganizerProfileService;
@@ -46,9 +52,10 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
     }
 
     @Override
-    public List<OrganizerProfileResponse> findAll() {
-        List<OrganizerProfile> profiles = organizerProfileRepository.findAll();
-        return profiles.stream().map(profile -> {
+    public OrganizerProfilePageResponse findAll(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<OrganizerProfile> profiles = organizerProfileRepository.findAll(pageable);
+        Page<OrganizerProfileResponse> responsePage = profiles.map(profile -> {
             OrganizerProfileResponse response = new OrganizerProfileResponse();
             response.setId(profile.getId());
             response.setOrganizationName(profile.getOrganizationName());
@@ -56,7 +63,9 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
             response.setMission(profile.getMission());
             response.setCauses(profile.getCauses());
             return response;
-        }).toList();
+        });
+        
+        return OrganizerProfilePageResponse.of(responsePage);
     }
 
     @Override
@@ -138,7 +147,7 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
                         "Email cannot be blank"
                 );
             }
-            
+
             OrganizerProfile existingProfile = organizerProfileRepository
                     .findByEmailIgnoreCase(request.getEmail())
                     .orElse(null);
@@ -187,9 +196,10 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
     }
 
     @Override
-    public List<OrganizerProfileResponse> searchByTag(String tag) {
-        List<OrganizerProfile> profiles = organizerProfileRepository.findDistinctByTag(tag);
-        return profiles.stream().map(profile -> {
+    public OrganizerProfilePageResponse searchByTag(String tag, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<OrganizerProfile> profiles = organizerProfileRepository.findDistinctByTag(tag, pageable);
+        Page<OrganizerProfileResponse> responsePage = profiles.map(profile -> {
             OrganizerProfileResponse response = new OrganizerProfileResponse();
             response.setId(profile.getId());
             response.setOrganizationName(profile.getOrganizationName());
@@ -197,6 +207,9 @@ public class OrganizerProfileServiceImpl implements OrganizerProfileService {
             response.setMission(profile.getMission());
             response.setCauses(profile.getCauses());
             return response;
-        }).toList();
+        });
+
+        return OrganizerProfilePageResponse.of(responsePage);
     }
+
 }

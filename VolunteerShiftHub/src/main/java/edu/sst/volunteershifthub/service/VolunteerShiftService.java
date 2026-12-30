@@ -1,14 +1,16 @@
 package edu.sst.volunteershifthub.service;
 
-import java.util.List;
-
-import edu.sst.volunteershifthub.dto.VolunteerShift.*;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftCreateRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftPatchRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftReplaceRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftResponse;
+import edu.sst.volunteershifthub.dto.VolunteerShiftPageResponse;
 
 public interface VolunteerShiftService {
 
     VolunteerShiftResponse create(VolunteerShiftCreateRequest request);
 
-    List<VolunteerShiftResponse> findAll();
+    VolunteerShiftPageResponse findAll(int page, int size);
 
     VolunteerShiftResponse findById(Long id);
 
@@ -16,7 +18,7 @@ public interface VolunteerShiftService {
 
     VolunteerShiftResponse patch(Long id, VolunteerShiftPatchRequest request);
 
-    List<VolunteerShiftResponse> searchByTag(String tag);
+    VolunteerShiftPageResponse searchByTag(String tag, int page, int size);
 
-    List<VolunteerShiftResponse> findByOwnerId(Long ownerId);
+    VolunteerShiftPageResponse findByOwnerId(Long ownerId, int page, int size);
 }

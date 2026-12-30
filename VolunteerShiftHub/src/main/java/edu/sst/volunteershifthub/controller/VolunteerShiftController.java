@@ -1,7 +1,5 @@
 package edu.sst.volunteershifthub.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +17,11 @@ import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftCreateRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftPatchRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftReplaceRequest;
 import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftResponse;
+import edu.sst.volunteershifthub.dto.VolunteerShiftPageResponse;
 import edu.sst.volunteershifthub.service.VolunteerShiftService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -46,8 +47,11 @@ public class VolunteerShiftController {
 
     // Get all volunteer shifts
     @GetMapping
-    public List<VolunteerShiftResponse> findAll() {
-        return volunteerShiftService.findAll();
+    public VolunteerShiftPageResponse findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+
+        return volunteerShiftService.findAll(page, size);
     }
 
     // Get volunteer shift by ID
@@ -75,17 +79,24 @@ public class VolunteerShiftController {
 
     // Search volunteer shifts by cause tag
     @GetMapping("/search")
-    public List<VolunteerShiftResponse> searchByTag(
+    public VolunteerShiftPageResponse searchByTag(
             @RequestParam
             @NotBlank(message = "Search tag is required")
-            @Size(max = 40, message = "Search tag cannot exceed 40 characters") String tag) {
-        return volunteerShiftService.searchByTag(tag.trim());
+            @Size(max = 40, message = "Search tag cannot exceed 40 characters") String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+
+        return volunteerShiftService.searchByTag(tag.trim(), page, size);
     }
 
     // Get all shifts belonging to an organizer
     @GetMapping("/by-owner/{ownerId}")
-    public List<VolunteerShiftResponse> findByOwnerId(
-            @PathVariable @Positive(message = "Organizer ID must be positive") Long ownerId) {
-        return volunteerShiftService.findByOwnerId(ownerId);
+    public VolunteerShiftPageResponse findByOwnerId(
+            @PathVariable @Positive(message = "Organizer ID must be positive") Long ownerId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+
+        return volunteerShiftService.findByOwnerId(ownerId, page, size);
     }
+
 }

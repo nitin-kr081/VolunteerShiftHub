@@ -1,12 +1,18 @@
 package edu.sst.volunteershifthub.service.impl;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import edu.sst.volunteershifthub.dto.VolunteerShift.*;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftCreateRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftPatchRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftReplaceRequest;
+import edu.sst.volunteershifthub.dto.VolunteerShift.VolunteerShiftResponse;
+import edu.sst.volunteershifthub.dto.VolunteerShiftPageResponse;
 import edu.sst.volunteershifthub.model.OrganizerProfile;
 import edu.sst.volunteershifthub.model.VolunteerShift;
 import edu.sst.volunteershifthub.repository.OrganizerProfileRepository;
@@ -55,11 +61,10 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     }
 
     @Override
-    public List<VolunteerShiftResponse> findAll() {
-
-        List<VolunteerShift> shifts = volunteerShiftRepository.findAll();
-
-        return shifts.stream().map(shift -> {
+    public VolunteerShiftPageResponse findAll(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<VolunteerShift> shifts = volunteerShiftRepository.findAll(pageable);
+        Page<VolunteerShiftResponse> responsePage = shifts.map(shift -> {
             VolunteerShiftResponse response = new VolunteerShiftResponse();
             response.setId(shift.getId());
             response.setTitle(shift.getTitle());
@@ -67,7 +72,9 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
             response.setCauseTags(shift.getCauseTags());
             response.setOwnerId(shift.getOwner().getId());
             return response;
-        }).toList();
+        });
+
+        return VolunteerShiftPageResponse.of(responsePage);
     }
 
     @Override
@@ -180,11 +187,10 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
     }
 
     @Override
-    public List<VolunteerShiftResponse> searchByTag(String tag) {
-
-        List<VolunteerShift> shifts = volunteerShiftRepository.findDistinctByTag(tag);
-
-        return shifts.stream().map(shift -> {
+    public VolunteerShiftPageResponse searchByTag(String tag, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<VolunteerShift> shifts = volunteerShiftRepository.findDistinctByTag(tag, pageable);
+        Page<VolunteerShiftResponse> responsePage = shifts.map(shift -> {
             VolunteerShiftResponse response = new VolunteerShiftResponse();
             response.setId(shift.getId());
             response.setTitle(shift.getTitle());
@@ -192,20 +198,19 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
             response.setCauseTags(shift.getCauseTags());
             response.setOwnerId(shift.getOwner().getId());
             return response;
-        }).toList();
+        });
+
+        return VolunteerShiftPageResponse.of(responsePage);
     }
 
     @Override
-    public List<VolunteerShiftResponse> findByOwnerId(Long ownerId) {
-
+    public VolunteerShiftPageResponse findByOwnerId(Long ownerId, int page, int size) {
         if (!organizerProfileRepository.existsById(ownerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Organizer profile not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Organizer profile not found");
         }
-
-        List<VolunteerShift> shifts = volunteerShiftRepository.findByOwner_Id(ownerId);
-
-        return shifts.stream().map(shift -> {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<VolunteerShift> shifts = volunteerShiftRepository.findByOwner_Id(ownerId, pageable);
+        Page<VolunteerShiftResponse> responsePage = shifts.map(shift -> {
             VolunteerShiftResponse response = new VolunteerShiftResponse();
             response.setId(shift.getId());
             response.setTitle(shift.getTitle());
@@ -213,6 +218,9 @@ public class VolunteerShiftServiceImpl implements VolunteerShiftService {
             response.setCauseTags(shift.getCauseTags());
             response.setOwnerId(shift.getOwner().getId());
             return response;
-        }).toList();
+        });
+
+        return VolunteerShiftPageResponse.of(responsePage);
     }
+
 }

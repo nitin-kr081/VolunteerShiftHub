@@ -1,14 +1,16 @@
 package edu.sst.volunteershifthub.service;
 
-import java.util.List;
-
-import edu.sst.volunteershifthub.dto.OrganizerProfile.*;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileCreateRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfilePatchRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileReplaceRequest;
+import edu.sst.volunteershifthub.dto.OrganizerProfile.OrganizerProfileResponse;
+import edu.sst.volunteershifthub.dto.OrganizerProfilePageResponse;
 
 public interface OrganizerProfileService {
 
     OrganizerProfileResponse create(OrganizerProfileCreateRequest request);
 
-    List<OrganizerProfileResponse> findAll();
+    OrganizerProfilePageResponse findAll(int page, int size);
 
     OrganizerProfileResponse findById(Long id);
 
@@ -16,5 +18,5 @@ public interface OrganizerProfileService {
 
     OrganizerProfileResponse patch(Long id, OrganizerProfilePatchRequest request);
 
-    List<OrganizerProfileResponse> searchByTag(String tag);
+    OrganizerProfilePageResponse searchByTag(String tag, int page, int size);
 }
